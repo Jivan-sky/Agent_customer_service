@@ -1,0 +1,11 @@
+
+collection_name: agent
+persist_directory: chroma_db
+k: 3
+data_path: data
+md5_hex_store: md5.text
+allow_knowledge_file_type: ["pdf", "txt"]
+
+chunk_size: 200 # 两个文本间分片的最大大小
+chunk_overlap: 20 # 两个文本间分片可以重叠的大小
+separators: ["\n\n", "\n", ".", "!", "?", "。", "！", "？", " ", ""] # 自然分段的分割符
