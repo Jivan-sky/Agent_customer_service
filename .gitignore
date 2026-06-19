@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Chroma vector store
+chroma_db/
+*/chroma_db/
+
+# Logs
+logs/
+*.log
+
+# Generated / runtime artifacts
+md5.text
+exported_image/
+
+# OS
+.DS_Store
+Thumbs.db

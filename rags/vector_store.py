@@ -11,7 +11,7 @@ from utils.config_handler import chroma_conf
 from model.factory import embed_model
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from utils.path_tool import get_abs_path
-from utils.file_handler import pdf_loader, txt_loader,listdir_with_allowed_type,get_file_md5_hex
+from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex
 from utils.logger_handler import logger
 
 
@@ -25,18 +25,16 @@ class VectorStoreService:
             persist_directory=chroma_conf["persist_directory"],  # 存储路径
         )
         # 递归文本分割器，用于将大文本分割成小块
-        self.spliter  = RecursiveCharacterTextSplitter(
+        self.splitter = RecursiveCharacterTextSplitter(
             chunk_size=chroma_conf["chunk_size"],
             chunk_overlap=chroma_conf["chunk_overlap"],
             separators=chroma_conf["separators"],
             length_function=len
         )
 
-
     # 获取检索器对象
     def get_retrieve(self):
-        return self.vector_store.as_retriever(search_kwargs={"k" : chroma_conf["k"]})
-
+        return self.vector_store.as_retriever(search_kwargs={"k": chroma_conf["k"]})
 
     # 文件加载器实例对象
     def load_document(self):
@@ -45,42 +43,24 @@ class VectorStoreService:
         要计算文件的MD5做去重
         :return:
         """
-        # 内嵌套方法检测md5文件是否存在
-        def check_md5_hex(md5_for_check:str):
-            if not os.path.exists(get_abs_path(chroma_conf["md5_hex_store"])):
-                # 创建md5文件
-                open(get_abs_path(chroma_conf["md5_hex_store"]), 'w', encoding="utf-8").close()
-                return False    # md5 没处理过
+        md5_file = get_abs_path(chroma_conf["md5_hex_store"])
 
-            with open(get_abs_path(chroma_conf["md5_hex_store"]), 'r', encoding="utf-8") as f:
-                for line in f.readlines():
-                    line = line.strip()
-                    if line == md5_for_check:
-                        return True # md5 已处理过
-
-                return False    # md5 没处理过
-
-
-        # 内嵌套方法保存md5文件
-        def save_md5_hex(md5_for_check: str):
-            with open(get_abs_path(chroma_conf["md5_hex_store"]), 'a', encoding="utf-8") as f:
-                f.write(md5_for_check + "\n")
-
-
-        def get_file_documents(read_path: str):
-            if read_path.endswith("txt"):
-                return txt_loader(read_path)
-
-            if read_path.endswith("pdf"):
-                return pdf_loader(read_path)
-
-            return []   # 不是txt或者pdf格式的文件，返回空列表，表示没读到到数据
+        # 一次性加载已有MD5到内存set，O(1)查找
+        processed_md5_set = set()
+        if os.path.exists(md5_file):
+            with open(md5_file, 'r', encoding="utf-8") as f:
+                for line in f:
+                    processed_md5_set.add(line.strip())
 
         # 获取所有允许的文件路径
-        allowed_files_path : list[str]= listdir_with_allowed_type(
+        allowed_files_path: list[str] = listdir_with_allowed_type(
             get_abs_path(chroma_conf["data_path"]),
             tuple(chroma_conf["allow_knowledge_file_type"]),
         )
+
+        # 收集所有文档，最后批量入库
+        all_split_docs: list[Document] = []
+        new_md5_set = set()
 
         for path in allowed_files_path:
             # 获取文件的md5
@@ -90,7 +70,7 @@ class VectorStoreService:
                 logger.warning(f"[加载知识库]无法获取文件{path}的MD5值，跳过")
                 continue
 
-            if check_md5_hex(md5_hex):
+            if md5_hex in processed_md5_set:
                 logger.info(f"[加载知识库]{path}内容以及存在知识库内，跳过")
                 continue
 
@@ -101,23 +81,39 @@ class VectorStoreService:
                     logger.warning(f"[加载知识库]{path}内没有有效文本内容，跳过")
                     continue
 
-                split_document: list[Document] = self.spliter.split_documents(documents)
+                split_document: list[Document] = self.splitter.split_documents(documents)
 
                 if not split_document:
                     logger.warning(f"[加载知识库]{path}分片后没有有效文本内容，跳过")
                     continue
 
-                # 将内容存入向量库
-                self.vector_store.add_documents(split_document)
-
-                # 记录这个已经处理好的md5，避免下次重复加载
-                save_md5_hex(md5_hex)
-
+                all_split_docs.extend(split_document)
+                new_md5_set.add(md5_hex)
                 logger.info(f"[加载知识库]{path}内容处理完毕")
 
             except Exception as e:
                 # exc_info=True 会记录详细的报错堆栈，如果为False，仅记录报错 信息本身
-                logger.error(f"[加载知识库]{path}内容处理失败，原因是:{str(e)}",exc_info=True)
+                logger.error(f"[加载知识库]{path}内容处理失败，原因是:{str(e)}", exc_info=True)
+
+        # 批量写入向量库
+        if all_split_docs:
+            self.vector_store.add_documents(all_split_docs)
+            logger.info(f"[加载知识库]批量写入{len(all_split_docs)}个文档分片到向量库")
+
+        # 一次写入MD5记录
+        if new_md5_set:
+            with open(md5_file, 'a', encoding="utf-8") as f:
+                for md5_hex in new_md5_set:
+                    f.write(md5_hex + "\n")
+
+
+def get_file_documents(read_path: str) -> list[Document]:
+    if read_path.endswith("txt"):
+        return txt_loader(read_path)
+    if read_path.endswith("pdf"):
+        return pdf_loader(read_path)
+    return []   # 不是txt或者pdf格式的文件，返回空列表，表示没读到到数据
+
 
 if __name__ == '__main__':
     # 创建向量存储服务实例

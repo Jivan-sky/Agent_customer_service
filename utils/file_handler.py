@@ -23,13 +23,6 @@ def get_file_md5_hex(filepath: str):  # 获取文件的md5的十六进制字符�
             while chunk := f.read(chunk_size):
                 md5_obj.update(chunk)
 
-            """
-            chunk = f.read(chunk_size)
-            while chunk:
-
-                md5_obj.update(chunk)
-                chunk = f.read(chunk_size)
-            """
             md5_hex = md5_obj.hexdigest()
             return md5_hex
     except Exception as e:
@@ -42,13 +35,13 @@ def listdir_with_allowed_type(path: str, allowed_types: tuple[str]):  # 返回�
 
     if not os.path.isdir(path):
         logger.error(f"[listdir_with_allowed_type]{path}不是文件夹")
-        return allowed_types
+        return files
 
     for f in os.listdir(path):
         if f.endswith(allowed_types):
             files.append(os.path.join(path, f))
 
-    return tuple(files)
+    return files
 
 
 def pdf_loader(filepath: str, passwd=None) -> list[Document]:

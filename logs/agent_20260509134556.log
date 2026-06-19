@@ -1,6 +1,0 @@
-2026-05-09 13:45:56,738 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\扫地机器人100问.pdf内容以及存在知识库内，跳过
-2026-05-09 13:45:56,745 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\扫地机器人100问2.txt内容以及存在知识库内，跳过
-2026-05-09 13:45:56,751 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\扫拖一体机器人100问.txt内容以及存在知识库内，跳过
-2026-05-09 13:45:56,758 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\故障排除.txt内容以及存在知识库内，跳过
-2026-05-09 13:45:56,765 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\维护保养.txt内容以及存在知识库内，跳过
-2026-05-09 13:45:56,773 - agent - INFO - vector_store.py:94 - [加载知识库]D:\AI_ALL_Project\LangChain1.0_RAG_Agent\Agent_Project\data\选购指南.txt内容以及存在知识库内，跳过

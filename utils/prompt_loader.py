@@ -1,50 +1,29 @@
+from functools import partial
+
 from utils.config_handler import prompts_conf
 from utils.path_tool import get_abs_path
 from utils.logger_handler import logger
 
 
-def load_system_prompts():
+def _load_prompt(config_key: str) -> str:
+    """通用提示词加载器"""
     try:
-        system_prompt_path = get_abs_path(prompts_conf["main_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_system_prompts]在yaml配置项中没有main_prompt_path配置项")
-        raise e
+        path = get_abs_path(prompts_conf[config_key])
+    except KeyError:
+        logger.error(f"[_load_prompt] 在yaml配置项中没有 {config_key} 配置项")
+        raise
 
     try:
-        return open(system_prompt_path, "r", encoding="utf-8").read()
+        return open(path, "r", encoding="utf-8").read()
     except Exception as e:
-        logger.error(f"[load_system_prompts]解析系统提示词出错，{str(e)}")
-        raise e
+        logger.error(f"[_load_prompt] 解析提示词出错，{str(e)}")
+        raise
 
 
-def load_rag_prompt():
-    try:
-        rag_prompt_path = get_abs_path(prompts_conf["rag_summarize_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_rag_prompts]在yaml配置项中没有rag_summarize_prompt_path配置项")
-        raise e
-
-    try:
-        return open(rag_prompt_path, "r", encoding="utf-8").read()
-    except Exception as e:
-        logger.error(f"[load_rag_prompts]解析RAG总结提示词出错，{str(e)}")
-        raise e
-
-
-def load_report_prompts():
-    try:
-        report_prompt_path = get_abs_path(prompts_conf["report_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_report_prompts]在yaml配置项中没有report_prompt_path配置项")
-        raise e
-
-    try:
-        return open(report_prompt_path, "r", encoding="utf-8").read()
-    except Exception as e:
-        logger.error(f"[load_report_prompts]解析报告生成提示词出错，{str(e)}")
-        raise e
+load_system_prompts = partial(_load_prompt, "main_prompt_path")
+load_rag_prompt = partial(_load_prompt, "rag_summarize_prompt_path")
+load_report_prompts = partial(_load_prompt, "report_prompt_path")
 
 
 if __name__ == '__main__':
     print(load_report_prompts())
-

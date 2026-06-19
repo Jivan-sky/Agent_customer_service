@@ -6,31 +6,15 @@ import yaml
 from utils.path_tool import get_abs_path
 
 
-def load_rag_config(config_path: str=get_abs_path("config/rag.yml"), enconding: str="utf-8"):
-    with open(config_path, "r", encoding=enconding) as f:
-        return yaml.load(f, Loader=yaml.FullLoader)
+def _load_config(relative_path: str, encoding: str = "utf-8"):
+    with open(get_abs_path(relative_path), "r", encoding=encoding) as f:
+        return yaml.safe_load(f)
 
 
-def load_chroma_config(config_path: str=get_abs_path("config/chroma.yml"), enconding: str="utf-8"):
-    with open(config_path, "r", encoding=enconding) as f:
-        return yaml.load(f, Loader=yaml.FullLoader)
-
-
-def load_prompts_config(config_path: str=get_abs_path("config/prompts.yml"), enconding: str="utf-8"):
-    with open(config_path, "r", encoding=enconding) as f:
-        return yaml.load(f, Loader=yaml.FullLoader)
-
-
-def load_agent_config(config_path: str=get_abs_path("config/agent.yml"), enconding: str="utf-8"):
-    with open(config_path, "r", encoding=enconding) as f:
-        return yaml.load(f, Loader=yaml.FullLoader)
-
-
-rag_conf = load_rag_config()
-chroma_conf = load_chroma_config()
-prompts_conf = load_prompts_config()
-agent_conf = load_agent_config()
+rag_conf = _load_config("config/rag.yml")
+chroma_conf = _load_config("config/chroma.yml")
+prompts_conf = _load_config("config/prompts.yml")
+agent_conf = _load_config("config/agent.yml")
 
 if __name__ == '__main__':
     print(rag_conf["chat_model_name"])
-
