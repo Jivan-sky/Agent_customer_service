@@ -29,7 +29,7 @@ def monitor_tool(        # 工具执行的监控
         return result
     except Exception as e:
         logger.error(f"工具{request.tool_call['name']}调用失败，原因：{str(e)}")
-        raise e
+        raise
 
 
 @before_model
@@ -37,9 +37,13 @@ def log_before_model(        # 在模型执行前输出日志
         state: AgentState,          # 整个Agent智能体中的状态记录
         runtime: Runtime,           # 记录了整个执行过程中的上下文信息
 ):
-    logger.info(f"[log_before_model]即将调用模型，带有{len(state['messages'])}条消息。")
+    msg_count = len(state['messages']) if state.get('messages') else 0
+    logger.info(f"[log_before_model]即将调用模型，带有{msg_count}条消息。")
 
-    logger.debug(f"[log_before_model]{type(state['messages'][-1]).__name__} | {state['messages'][-1].content.strip()}")
+    if state.get('messages'):
+        last_msg = state['messages'][-1]
+        last_content = last_msg.content.strip() if last_msg.content else "(空)"
+        logger.debug(f"[log_before_model]{type(last_msg).__name__} | {last_content}")
 
     return None
 

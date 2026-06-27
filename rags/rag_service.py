@@ -8,7 +8,7 @@ from langchain_core.prompts import PromptTemplate
 
 from rags.vector_store import VectorStoreService
 from utils.prompt_loader import load_rag_prompt
-from model.factory import chat_model
+from model.factory import get_chat_model
 
 
 class RagSummarizeService:
@@ -17,7 +17,7 @@ class RagSummarizeService:
         self.retriever = self.vector_store.get_retrieve()
         self.prompt_text = load_rag_prompt()
         self.prompt_template = PromptTemplate.from_template(self.prompt_text)
-        self.model = chat_model
+        self.model = get_chat_model()
         self.chain = self.prompt_template | self.model | StrOutputParser()
 
     def retriever_docs(self, query: str) -> list[Document]:
@@ -25,6 +25,9 @@ class RagSummarizeService:
 
     def rag_summarize(self, query: str) -> str:
         context_docs = self.retriever_docs(query)
+
+        if not context_docs:
+            return "抱歉，未在知识库中找到与您问题相关的资料。请尝试换个问法，或联系人工客服获取帮助。"
 
         parts = []
         for i, doc in enumerate(context_docs, 1):

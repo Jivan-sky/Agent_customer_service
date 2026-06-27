@@ -23,13 +23,17 @@ if prompt:
 
     response_messages = []
     with st.spinner("智能客服思考中..."):
-        res_stream = st.session_state["agent"].execute_stream(prompt)
+        try:
+            res_stream = st.session_state["agent"].execute_stream(prompt)
 
-        def capture(generator, cache_list):
-            for chunk in generator:
-                cache_list.append(chunk)
-                yield chunk
+            def capture(generator, cache_list):
+                for chunk in generator:
+                    cache_list.append(chunk)
+                    yield chunk
 
-        st.chat_message("assistant").write_stream(capture(res_stream, response_messages))
-        st.session_state["message"].append({"role": "assistant", "content": response_messages[-1]})
-        st.rerun()
+            st.chat_message("assistant").write_stream(capture(res_stream, response_messages))
+            full_response = "".join(response_messages)
+            st.session_state["message"].append({"role": "assistant", "content": full_response})
+        except Exception as e:
+            st.error(f"服务异常，请检查 API 配置或稍后重试。错误详情：{str(e)}")
+    st.rerun()

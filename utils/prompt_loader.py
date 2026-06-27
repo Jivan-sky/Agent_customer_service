@@ -14,7 +14,8 @@ def _load_prompt(config_key: str) -> str:
         raise
 
     try:
-        return open(path, "r", encoding="utf-8").read()
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
     except Exception as e:
         logger.error(f"[_load_prompt] 解析提示词出错，{str(e)}")
         raise

@@ -8,7 +8,7 @@ import os
 from langchain_core.documents import Document
 
 from utils.config_handler import chroma_conf
-from model.factory import embed_model
+from model.factory import get_embed_model
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from utils.path_tool import get_abs_path
 from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex
@@ -21,7 +21,7 @@ class VectorStoreService:
         # 检索器对象
         self.vector_store = Chroma(
             collection_name=chroma_conf["collection_name"],   # 表名
-            embedding_function=embed_model,    # 嵌入模型
+            embedding_function=get_embed_model(),    # 嵌入模型
             persist_directory=chroma_conf["persist_directory"],  # 存储路径
         )
         # 递归文本分割器，用于将大文本分割成小块
@@ -35,6 +35,42 @@ class VectorStoreService:
     # 获取检索器对象
     def get_retrieve(self):
         return self.vector_store.as_retriever(search_kwargs={"k": chroma_conf["k"]})
+
+    # 清理已删除文件的过期 MD5 记录
+    def clean_stale_md5(self):
+        md5_file = get_abs_path(chroma_conf["md5_hex_store"])
+        if not os.path.exists(md5_file):
+            return
+
+        data_dir = get_abs_path(chroma_conf["data_path"])
+        existing_files = set()
+        for f in os.listdir(data_dir):
+            fp = os.path.join(data_dir, f)
+            if os.path.isfile(fp):
+                existing_files.add(fp)
+
+        valid_md5 = set()
+        with open(md5_file, 'r', encoding="utf-8") as f:
+            for line in f:
+                md5_hex = line.strip()
+                if not md5_hex:
+                    continue
+                valid_md5.add(md5_hex)
+
+        # 重写 md5 文件，只保留仍有对应文件的记录
+        cleaned = set()
+        for path in existing_files:
+            md5 = get_file_md5_hex(path)
+            if md5 and md5 in valid_md5:
+                cleaned.add(md5)
+
+        with open(md5_file, 'w', encoding="utf-8") as f:
+            for md5_hex in sorted(cleaned):
+                f.write(md5_hex + "\n")
+
+        removed = len(valid_md5) - len(cleaned)
+        if removed > 0:
+            logger.info(f"[清理MD5]清除了{removed}条已删除文件的过期记录")
 
     # 文件加载器实例对象
     def load_document(self):
@@ -108,9 +144,9 @@ class VectorStoreService:
 
 
 def get_file_documents(read_path: str) -> list[Document]:
-    if read_path.endswith("txt"):
+    if read_path.endswith(".txt"):
         return txt_loader(read_path)
-    if read_path.endswith("pdf"):
+    if read_path.endswith(".pdf"):
         return pdf_loader(read_path)
     return []   # 不是txt或者pdf格式的文件，返回空列表，表示没读到到数据
 
