@@ -3,10 +3,11 @@ import csv
 from datetime import datetime
 from utils.logger_handler import logger
 from langchain_core.tools import tool
-from rags.rag_service import RagSummarizeService
+from bootstrap.rag.rag_service import RagSummarizeService
 import random
 from utils.config_handler import agent_conf
 from utils.path_tool import get_abs_path
+from framework.tracer import TraceContext
 
 _rag_instance = None
 
@@ -38,6 +39,7 @@ external_data = {}
 
 @tool(description="从向量存储中检索参考资料")
 def rag_summarize(query: str) -> str:
+    TraceContext.debug(f"[工具] rag_summarize: {query[:30]}...")
     return _get_rag().rag_summarize_cached(query)
 
 
@@ -45,7 +47,6 @@ def rag_summarize(query: str) -> str:
 def get_weather(city: str) -> str:
     if city in _weather_data:
         return _weather_data[city]
-    # 未收录的城市，返回通用模拟数据
     return f"城市{city}天气为晴天，气温24摄氏度，空气湿度50%，南风1级，AQI 40，近期无极端天气"
 
 
@@ -71,30 +72,6 @@ def get_current_month() -> str:
 
 
 def generate_external_data():
-    """
-    {
-        "user_id": {
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            ...
-        },
-        "user_id": {
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            ...
-        },
-        "user_id": {
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            "month" : {"特征": xxx, "效率": xxx, ...}
-            ...
-        },
-        ...
-    }
-    :return:
-    """
     if not external_data:
         external_data_path = get_abs_path(agent_conf["external_data_path"])
 
@@ -122,14 +99,14 @@ def generate_external_data():
                 }
 
 
-@tool(description="从外部系统中获取指定用户在指定月份的使用记录，以纯字符串形式返回， 如果未检索到返回空字符串")
+@tool(description="从外部系统中获取指定用户在指定月份的使用记录，以纯字符串形式返回，如果未检索到返回空字符串")
 def fetch_external_data(user_id: str, month: str) -> str:
     generate_external_data()
 
     try:
         return external_data[user_id][month]
     except KeyError:
-        logger.warning(f"[fetch_external_data]未能检索到用户：{user_id}在{month}的使用记录数据")
+        TraceContext.warning(f"未能检索到用户 {user_id} 在 {month} 的使用记录")
         return ""
 
 
