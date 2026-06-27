@@ -2,6 +2,8 @@
 总结服务类：用户提问，搜索参考资料，将提问和参考资料提交给模型，让模型总结回复
 """
 
+from functools import lru_cache
+
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
@@ -9,6 +11,7 @@ from langchain_core.prompts import PromptTemplate
 from rags.vector_store import VectorStoreService
 from utils.prompt_loader import load_rag_prompt
 from model.factory import get_chat_model
+from utils.logger_handler import logger
 
 
 class RagSummarizeService:
@@ -35,6 +38,15 @@ class RagSummarizeService:
         context = "".join(parts)
 
         return self.chain.invoke({"input": query, "context": context})
+
+    def rag_summarize_cached(self, query: str) -> str:
+        """带LRU缓存的RAG总结，高频重复问题避免重复检索+模型调用"""
+        return _cached_rag_summarize(query, self)
+
+
+@lru_cache(maxsize=128)
+def _cached_rag_summarize(query: str, service: RagSummarizeService) -> str:
+    return service.rag_summarize(query)
 
 
 if __name__ == '__main__':

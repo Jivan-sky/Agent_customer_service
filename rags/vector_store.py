@@ -22,7 +22,7 @@ class VectorStoreService:
         self.vector_store = Chroma(
             collection_name=chroma_conf["collection_name"],   # 表名
             embedding_function=get_embed_model(),    # 嵌入模型
-            persist_directory=chroma_conf["persist_directory"],  # 存储路径
+            persist_directory=get_abs_path(chroma_conf["persist_directory"]),  # 存储路径（绝对路径）
         )
         # 递归文本分割器，用于将大文本分割成小块
         self.splitter = RecursiveCharacterTextSplitter(
